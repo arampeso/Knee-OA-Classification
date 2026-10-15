@@ -4,28 +4,9 @@ import torch
 import torch.nn as nn
 import matplotlib.pyplot as plt
 from args import get_args
-from sklearn.metrics import balanced_accuracy_score, roc_auc_score, average_precision_score
+from utils import compute_metrics, plot_metrics
 
 args = get_args()
-
-def compute_metrics(labels, probs):
-    """
-    Computes balanced accuracy, ROC-AUC and average precision.
-    labels: (N,) int array, probs: (N, C) softmax probabilities.
-    """
-    preds = probs.argmax(axis=1)
-    bal_acc = balanced_accuracy_score(labels, preds)
-
-    if probs.shape[1] == 2:
-        auc = roc_auc_score(labels, probs[:, 1])
-        ap = average_precision_score(labels, probs[:, 1])
-    else:
-        onehot = np.eye(probs.shape[1])[labels]
-        auc = roc_auc_score(labels, probs, multi_class="ovr")
-        ap = average_precision_score(onehot, probs, average="macro")
-
-    return bal_acc, auc, ap
-
 
 def validate_model(model, val_loader, criterion, device):
     """ 
@@ -138,27 +119,3 @@ def train_and_validate(
         "best_val_loss": best_val_loss,
         "history": history
     }
-
-
-def plot_metrics(history, fold, out_dir):
-    """ 
-    Saves one plot per metric (training vs. validation over epochs).
-    """
-    metrics = {
-        "loss": "Loss",
-        "bal_acc": "Balanced Accuracy",
-        "auc": "ROC-AUC",
-        "ap": "Average Precision",
-    }
-    epochs = range(1, len(history["train_loss"]) + 1)
-
-    for key, name in metrics.items():
-        plt.figure()
-        plt.plot(epochs, history[f"train_{key}"], label="Training")
-        plt.plot(epochs, history[f"val_{key}"], label="Validation")
-        plt.xlabel("Epoch")
-        plt.ylabel(name)
-        plt.title(f"{name} over Epochs (Fold {fold})")
-        plt.legend()
-        plt.savefig(os.path.join(out_dir, f"{key}_fold_{fold}.png"))
-        plt.close()
