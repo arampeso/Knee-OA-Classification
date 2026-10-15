@@ -18,9 +18,9 @@ def get_device():
     print(f"Device used: {device}")
     return device
 
-def plot_metrics(history, fold, out_dir):
+def plot_metrics(history, split, out_dir):
     """ 
-    Saves one combined plot per fold (one subplot per metric,
+    Saves one combined plot per split (one subplot per metric,
     training vs. validation over epochs).
     """
     metrics = {
@@ -41,9 +41,9 @@ def plot_metrics(history, fold, out_dir):
         ax.set_title(name)
         ax.legend()
 
-    fig.suptitle(f"Metrics over Epochs (Fold {fold})")
+    fig.suptitle(f"Metrics over Epochs (Split {split})")
     fig.tight_layout()
-    fig.savefig(os.path.join(out_dir, f"metrics_fold_{fold}.png"))
+    fig.savefig(os.path.join(out_dir, f"metrics_split_{split}.png"))
     plt.close(fig)
 
 

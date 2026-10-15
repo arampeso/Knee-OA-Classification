@@ -61,7 +61,7 @@ for split in range(5):  # 5 folds (0-4)
         criterion=criterion,
         optimizer=optimizer,
         epochs=args.epochs,
-        fold=split,
+        split=split,
         device=device,
         out_dir=args.output_dir
     )
@@ -76,7 +76,7 @@ results_path = os.path.join(
     "cross_validation_results.csv"
 )
 
-summary_df = results_df[["fold", "best_epoch", "best_val_loss"]]
+summary_df = results_df[["split", "best_epoch", "best_val_loss"]]
 summary_df.to_csv(results_path, index=False)
 
 # Summary

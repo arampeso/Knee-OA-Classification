@@ -42,7 +42,7 @@ def train_and_validate(
         criterion,
         optimizer,
         epochs=args.epochs,
-        fold=0,
+        split=0,
         device="cpu",
         out_dir="sessions"
 ):
@@ -109,12 +109,12 @@ def train_and_validate(
         if val_loss < best_val_loss:
             best_val_loss = val_loss
             best_epoch = epoch + 1
-            torch.save(model.state_dict(), os.path.join(out_dir, f"best_model_fold_{fold}.pth"))
+            torch.save(model.state_dict(), os.path.join(out_dir, f"best_model_split_{split}.pth"))
 
-    plot_metrics(history, fold, out_dir)
+    plot_metrics(history, split, out_dir)
 
     return {
-        "fold": fold,
+        "split": split,
         "best_epoch": best_epoch,
         "best_val_loss": best_val_loss,
         "history": history
