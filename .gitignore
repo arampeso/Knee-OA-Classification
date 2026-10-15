@@ -1,6 +1,6 @@
 # Data and dataset files
 data/
-folds/
+splits/
 
 # Python cache
 __pycache__/
