@@ -8,7 +8,7 @@ def get_args():
 
     parser.add_argument("-output_dir", type=str, default="sessions")
 
-    parser.add_argument("-fold_dir", type=str, default="folds")
+    parser.add_argument("-split_dir", type=str, default="splits")
 
     parser.add_argument("-epochs", type=int, default=20)
 
