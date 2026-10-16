@@ -58,10 +58,10 @@ for split in range(TOTAL_SPLITS):  # 5 folds (0-4)
         val_loader=val_loader,
         criterion=criterion,
         optimizer=optimizer,
+        device=device,
         epochs=args.epochs,
         split=split,
         total_splits=TOTAL_SPLITS, 
-        device=device,
         out_dir=args.output_dir
     )
 

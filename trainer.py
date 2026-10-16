@@ -45,10 +45,10 @@ def train_and_validate(
         val_loader,
         criterion,
         optimizer,
+        device,
         epochs=args.epochs,
         split=0,
         total_splits=5,
-        device="cpu",
         out_dir="sessions"
 ):
     """ 
