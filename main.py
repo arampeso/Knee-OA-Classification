@@ -22,7 +22,6 @@ for split in range(5):  # 5 folds (0-4)
     print(f"\n{'=' * 20} Split {split} {'=' * 20}")
 
     # 1. Load specific fold data
-    print(f"Loading training and validation data for split {split}...")
     train_set = pd.read_csv(
         os.path.join(args.split_dir, f"split_{split}_train.csv")
     )
@@ -31,12 +30,10 @@ for split in range(5):  # 5 folds (0-4)
     )
 
     # 2. From dataframe to Dataset
-    print(f"Creating datasets for split {split}...")
     train_dataset = myDataSet(train_set)
     val_dataset = myDataSet(val_set)
 
     # 3. Create dataloaders
-    print("Creating dataloaders")
     train_loader = DataLoader(
         train_dataset,
         batch_size=args.batch_size,
@@ -80,11 +77,4 @@ summary_df = results_df[["split", "best_epoch", "best_val_loss"]]
 summary_df.to_csv(results_path, index=False)
 
 # Summary
-mean_val_loss = summary_df["best_val_loss"].mean()
-std_val_loss = summary_df["best_val_loss"].std(ddof=1)
-
-print("\n========== Cross-Validation Results ==========")
-print(summary_df)
-print(f"\nMean best validation loss: {mean_val_loss:.4f}")
-print(f"Standard deviation: {std_val_loss:.4f}")
 print(f"Results table saved: {results_path}")
