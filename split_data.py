@@ -1,6 +1,7 @@
 from pathlib import Path
 import pandas as pd
 from sklearn.model_selection import StratifiedKFold, train_test_split
+from main import TOTAL_SPLITS
 
 DATA_DIR = Path("data")
 CSV_DIR = Path("splits")
@@ -58,7 +59,7 @@ print("Test images:", len(test_df))
 
 # 3. Create 5 stratified folds from development data only
 skf = StratifiedKFold(
-    n_splits=5,
+    n_splits=TOTAL_SPLITS,
     shuffle=True,
     random_state=59
 )
@@ -92,7 +93,7 @@ for split, (train_idx, val_idx) in enumerate(
         "Val_Count": val_df["label"].value_counts()
     }).fillna(0).astype(int)
 
-    distribution = distribution.reindex(range(5), fill_value=0)
+    distribution = distribution.reindex(range(TOTAL_SPLITS), fill_value=0)
     distribution.index.name = "Class"
 
     distribution["Train_%"] = (

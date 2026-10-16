@@ -1,6 +1,5 @@
 import os
 import pandas as pd
-import torch
 import torch.nn as nn
 import torch.optim as optim
 from torch.utils.data import DataLoader
@@ -17,9 +16,11 @@ args = get_args()
 os.makedirs(args.output_dir, exist_ok=True)
 
 split_results = []
+TOTAL_SPLITS = 5
 
-for split in range(5):  # 5 folds (0-4)
-    print(f"\n{'=' * 20} Split {split} {'=' * 20}")
+print(f"Device: {device} \n")
+
+for split in range(TOTAL_SPLITS):  # 5 folds (0-4)
 
     # 1. Load specific fold data
     train_set = pd.read_csv(
@@ -59,6 +60,7 @@ for split in range(5):  # 5 folds (0-4)
         optimizer=optimizer,
         epochs=args.epochs,
         split=split,
+        total_splits=TOTAL_SPLITS, 
         device=device,
         out_dir=args.output_dir
     )

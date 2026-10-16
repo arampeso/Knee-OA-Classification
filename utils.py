@@ -15,7 +15,6 @@ def get_device():
     else:
         device = torch.device("cpu")
 
-    print(f"Device used: {device}")
     return device
 
 def plot_metrics(history, split, out_dir):
