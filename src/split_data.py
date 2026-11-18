@@ -1,11 +1,11 @@
 from pathlib import Path
 import pandas as pd
 from sklearn.model_selection import StratifiedKFold, train_test_split
-from main import TOTAL_SPLITS
 
 DATA_DIR = Path("data")
-CSV_DIR = Path("splits")
+CSV_DIR = DATA_DIR / "splits"
 CSV_DIR.mkdir(parents=True, exist_ok=True)
+TOTAL_SPLITS = 5
 
 # 1. Collect images and labels
 rows = []

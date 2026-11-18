@@ -4,11 +4,11 @@ import torch.nn as nn
 import torch.optim as optim
 from torch.utils.data import DataLoader
 
-from args import get_args
-from dataset import myDataSet
-from model import MyModel
-from trainer import train_and_validate
-from utils import get_device
+from src.args import get_args
+from src.dataset import myDataSet
+from src.model import MyModel
+from src.trainer import train_and_validate
+from src.utils import get_device
 
 device = get_device()
 args = get_args()

@@ -1,6 +1,5 @@
 # Data and dataset files
 data/
-splits/
 
 # Python cache
 __pycache__/
