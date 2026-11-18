@@ -2,14 +2,13 @@ import os
 import numpy as np
 import torch
 import torch.nn as nn
-import matplotlib.pyplot as plt
 from tqdm import tqdm 
 from src.args import get_args
-from src.utils import compute_metrics, plot_metrics
+from src.utils import compute_metrics
 
 args = get_args()
 
-def validate_model(model, val_loader, criterion, device, split, total_splits, epoch, epochs):
+def validate_model(model, val_loader, criterion, device):
     """ 
     Validates the model on the validation set and returns:
     Loss, balanced accuracy, ROC-AUC and average precision.
@@ -18,11 +17,8 @@ def validate_model(model, val_loader, criterion, device, split, total_splits, ep
     running_loss = 0.0
     all_labels, all_probs = [], []
 
-    desc = f"Current Split: {split+1} from {total_splits} | Epoch: {epoch}/{epochs} [Val]"
-    val_bar = tqdm(val_loader, desc=desc, leave=False)
-
     with torch.no_grad():
-        for batch in val_bar:
+        for batch in val_loader:
             inputs = batch["xray"].to(device)
             labels = batch["target"].to(device)
 
@@ -52,8 +48,7 @@ def train_and_validate(
         out_dir="sessions"
 ):
     """ 
-    Trains the model, validates after every epoch, saves the best model
-    and saves the plots (one for training and one for validation).
+    Trains and validates the model each epoch and saves the best model.
     """
     os.makedirs(out_dir, exist_ok=True)
 
@@ -65,16 +60,20 @@ def train_and_validate(
     }
     best_val_loss = float("inf")
     best_epoch = 0
+    latest_val_loss = None
+    epoch_progress = tqdm(
+        range(epochs),
+        desc="Epoch",
+        leave=False,
+        position=1,
+    )
 
-    for epoch in range(epochs):
+    for epoch in epoch_progress:
         model.train()
         running_loss = 0.0
         all_labels, all_probs = [], []
 
-        desc = f"Current Split: {split+1} from {total_splits} | Epoch: {epoch+1}/{epochs} [Train]"
-        train_bar = tqdm(train_loader, desc=desc, leave=False)
-
-        for batch in train_bar:
+        for batch_index, batch in enumerate(train_loader):
             inputs = batch["xray"].to(device)
             labels = batch["target"].to(device)
 
@@ -87,7 +86,15 @@ def train_and_validate(
             running_loss += loss.item()
             all_labels.append(labels.cpu().numpy())
             all_probs.append(torch.softmax(outputs, dim=1).detach().cpu().numpy())
-            
+
+            epoch_progress.set_postfix(
+                train_loss=f"{running_loss / (batch_index + 1):.4f}",
+                val_loss=(
+                    f"{latest_val_loss:.4f}"
+                    if latest_val_loss is not None
+                    else "pending"
+                ),
+            )
 
         train_loss = running_loss / len(train_loader)
         train_bal_acc, train_auc, train_ap = compute_metrics(
@@ -95,8 +102,9 @@ def train_and_validate(
         )
 
         val_loss, val_bal_acc, val_auc, val_ap = validate_model(
-            model, val_loader, criterion, device, split, total_splits, epoch+1, epochs
+            model, val_loader, criterion, device
         )
+        latest_val_loss = val_loss
 
         for key, value in zip(
                 history.keys(),
@@ -105,13 +113,15 @@ def train_and_validate(
         ):
             history[key].append(value)
 
+        epoch_progress.set_postfix(
+            train_loss=f"{train_loss:.4f}",
+            val_loss=f"{val_loss:.4f}",
+        )
 
         if val_loss < best_val_loss:
             best_val_loss = val_loss
             best_epoch = epoch + 1
             torch.save(model.state_dict(), os.path.join(out_dir, f"best_model_split_{split}.pth"))
-
-    plot_metrics(history, split, out_dir)
 
     return {
         "split": split,

@@ -17,32 +17,38 @@ def get_device():
 
     return device
 
-def plot_metrics(history, split, out_dir):
-    """ 
-    Saves one combined plot per split (one subplot per metric,
-    training vs. validation over epochs).
-    """
-    metrics = {
-        "loss": "Loss",
-        "bal_acc": "Balanced Accuracy",
-        "auc": "ROC-AUC",
-        "ap": "Average Precision",
-    }
-    epochs = range(1, len(history["train_loss"]) + 1)
+def plot_split_losses(split_results, out_dir):
+    """Save train and validation loss curves for all splits in one figure."""
+    if not split_results:
+        raise ValueError("Cannot plot losses without split results.")
 
-    fig, axes = plt.subplots(2, 2, figsize=(12, 8))
+    columns = min(3, len(split_results))
+    rows = (len(split_results) + columns - 1) // columns
+    fig, axes = plt.subplots(
+        rows,
+        columns,
+        figsize=(5 * columns, 4 * rows),
+        squeeze=False,
+    )
 
-    for ax, (key, name) in zip(axes.flatten(), metrics.items()):
-        ax.plot(epochs, history[f"train_{key}"], label="Training")
-        ax.plot(epochs, history[f"val_{key}"], label="Validation")
-        ax.set_xlabel("Epoch")
-        ax.set_ylabel(name)
-        ax.set_title(name)
-        ax.legend()
+    for axis, result in zip(axes.flat, split_results):
+        history = result["history"]
+        epochs = range(1, len(history["train_loss"]) + 1)
+        axis.plot(epochs, history["train_loss"], label="Train loss")
+        axis.plot(epochs, history["val_loss"], label="Validation loss")
+        axis.set(
+            xlabel="Epoch",
+            ylabel="Loss",
+            title=f"Split {result['split'] + 1}",
+        )
+        axis.legend()
 
-    fig.suptitle(f"Metrics over Epochs (Split {split})")
+    for axis in axes.flat[len(split_results):]:
+        axis.set_visible(False)
+
+    fig.suptitle("Training and Validation Loss by Split")
     fig.tight_layout()
-    fig.savefig(os.path.join(out_dir, f"metrics_split_{split}.png"))
+    fig.savefig(os.path.join(out_dir, "loss_by_split.png"))
     plt.close(fig)
 
 
