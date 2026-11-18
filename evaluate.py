@@ -1,12 +1,10 @@
 from pathlib import Path
 
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import torch
 from sklearn.metrics import (
     accuracy_score,
-    confusion_matrix,
     f1_score,
     precision_recall_fscore_support,
 )
@@ -15,7 +13,7 @@ from torch.utils.data import DataLoader
 from src.args import get_args
 from src.dataset import myDataSet
 from src.model import MyModel
-from src.utils import compute_metrics, get_device
+from src.utils import compute_metrics, get_device, save_confusion_matrix
 
 
 def evaluate_ensemble(models, test_loader, device):
@@ -55,43 +53,6 @@ def evaluate_ensemble(models, test_loader, device):
         "average_precision_macro": average_precision,
     }
     return metrics, labels, probs
-
-
-def save_confusion_matrix(labels, predictions, class_names, output_path):
-    matrix = confusion_matrix(
-        labels,
-        predictions,
-        labels=np.arange(len(class_names)),
-    )
-    figure, axis = plt.subplots(figsize=(8, 6))
-    image = axis.imshow(matrix, interpolation="nearest", cmap="Blues")
-    figure.colorbar(image, ax=axis)
-    axis.set(
-        xticks=np.arange(len(class_names)),
-        yticks=np.arange(len(class_names)),
-        xticklabels=class_names,
-        yticklabels=class_names,
-        xlabel="Predicted label",
-        ylabel="True label",
-        title="Test Set Confusion Matrix",
-    )
-    plt.setp(axis.get_xticklabels(), rotation=45, ha="right", rotation_mode="anchor")
-
-    threshold = matrix.max() / 2
-    for row in range(matrix.shape[0]):
-        for column in range(matrix.shape[1]):
-            axis.text(
-                column,
-                row,
-                str(matrix[row, column]),
-                ha="center",
-                va="center",
-                color="white" if matrix[row, column] > threshold else "black",
-            )
-
-    figure.tight_layout()
-    figure.savefig(output_path)
-    plt.close(figure)
 
 
 def main():
