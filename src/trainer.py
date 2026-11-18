@@ -4,8 +4,8 @@ import torch
 import torch.nn as nn
 import matplotlib.pyplot as plt
 from tqdm import tqdm 
-from args import get_args
-from utils import compute_metrics, plot_metrics
+from src.args import get_args
+from src.utils import compute_metrics, plot_metrics
 
 args = get_args()
 
