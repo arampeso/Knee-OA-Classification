@@ -3,10 +3,27 @@ import cv2
 import torch
 import numpy as np
 import os
+from torchvision import transforms
+from torchvision.transforms import InterpolationMode
 
 class myDataSet(Dataset):
-    def __init__(self, dataset):
+    def __init__(self, dataset, augment=False):
         self.dataset = dataset
+        self.augmentation = (
+            transforms.Compose([
+                transforms.RandomHorizontalFlip(),
+                transforms.RandomRotation(
+                    degrees=10,
+                    interpolation=InterpolationMode.BILINEAR,
+                ),
+            ])
+            if augment
+            else None
+        )
+        self.normalize = transforms.Normalize(
+            mean=(0.485, 0.456, 0.406),
+            std=(0.229, 0.224, 0.225),
+        )
 
     def __len__(self):
         return len(self.dataset)
@@ -31,6 +48,9 @@ class myDataSet(Dataset):
 
         # 2. Scale pixel values to [0, 1]
         img = img / 255.0
+        if self.augmentation is not None:
+            img = self.augmentation(img)
+        img = self.normalize(img)
 
         target = int(self.dataset["label"].iloc[idx])
         
