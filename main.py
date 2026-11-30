@@ -63,10 +63,9 @@ for split in split_progress:
     model = MyModel(backbone=args.backbone).to(device)
     criterion = nn.CrossEntropyLoss()
     optimizer = optim.Adam(model.parameters(), lr=args.lr, weight_decay=args.wd)
-    scheduler = optim.lr_scheduler.StepLR(
+    scheduler = optim.lr_scheduler.CosineAnnealingLR(
         optimizer,
-        step_size=10,
-        gamma= 0.95,
+        T_max=args.epochs,
     )
 
     # ------------------ 5. Train and validate model ------------------
@@ -85,7 +84,9 @@ for split in split_progress:
     )
 
     split_results.append(result)
-    split_progress.set_postfix(best_val_loss=f"{result['best_val_loss']:.4f}")
+    split_progress.set_postfix(
+        best_val_balanced_accuracy=f"{result['best_val_balanced_accuracy']:.4f}"
+    )
 
 plot_split_losses(split_results, args.output_dir)
 
