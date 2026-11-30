@@ -65,6 +65,7 @@ def train_and_validate(
         "train_auc": [], "val_auc": [],
         "train_ap": [], "val_ap": [],
     }
+    best_val_balanced_accuracy = float("-inf")
     best_val_loss = float("inf")
     best_epoch = 0
     best_val_accuracy = None
@@ -127,7 +128,8 @@ def train_and_validate(
             val_loss=f"{val_loss:.4f}",
         )
 
-        if val_loss < best_val_loss:
+        if val_bal_acc > best_val_balanced_accuracy:
+            best_val_balanced_accuracy = val_bal_acc
             best_val_loss = val_loss
             best_epoch = epoch + 1
             best_val_accuracy = val_accuracy
@@ -142,7 +144,7 @@ def train_and_validate(
         "best_epoch": best_epoch,
         "best_val_loss": best_val_loss,
         "best_val_accuracy": best_val_accuracy,
-        "best_val_balanced_accuracy": history["val_bal_acc"][best_epoch - 1],
+        "best_val_balanced_accuracy": best_val_balanced_accuracy,
         "best_val_macro_f1": best_val_macro_f1,
         "history": history
     }
