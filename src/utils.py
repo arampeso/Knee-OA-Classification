@@ -23,36 +23,44 @@ def get_device():
     return device
 
 def plot_split_losses(split_results, out_dir):
-    """Save train and validation loss curves for all splits in one figure."""
+    """Save training and validation metrics for each split in one figure."""
     if not split_results:
         raise ValueError("Cannot plot losses without split results.")
 
-    columns = min(3, len(split_results))
-    rows = (len(split_results) + columns - 1) // columns
+    rows = len(split_results)
     fig, axes = plt.subplots(
         rows,
-        columns,
-        figsize=(5 * columns, 4 * rows),
+        3,
+        figsize=(15, 3.5 * rows),
         squeeze=False,
     )
 
-    for axis, result in zip(axes.flat, split_results):
+    metrics = (
+        ("train_loss", "Train", "Loss"),
+        ("val_loss", "Validation", "Loss"),
+        ("val_bal_acc", "Validation balanced accuracy", "Balanced accuracy"),
+    )
+
+    for row, result in enumerate(split_results):
         history = result["history"]
         epochs = range(1, len(history["train_loss"]) + 1)
-        axis.plot(epochs, history["train_loss"], label="Train loss")
-        axis.plot(epochs, history["val_loss"], label="Validation loss")
-        axis.set(
-            xlabel="Epoch",
-            ylabel="Loss",
-            title=f"Split {result['split'] + 1}",
-        )
-        axis.legend()
+        for column, (key, title, ylabel) in enumerate(metrics):
+            axis = axes[row, column]
+            axis.plot(epochs, history[key])
+            if row == 0:
+                axis.set_title(title)
+            axis.set_xlabel("Epoch")
+            axis.set_ylabel(
+                f"Split {result['split'] + 1}\n{ylabel}"
+                if column == 0
+                else ylabel
+            )
+            axis.grid(True, alpha=0.3)
+            if key == "val_bal_acc":
+                axis.set_ylim(0, 1)
 
-    for axis in axes.flat[len(split_results):]:
-        axis.set_visible(False)
-
-    fig.suptitle("Training and Validation Loss by Split")
-    fig.tight_layout()
+    fig.suptitle("Training Metrics by Split")
+    fig.tight_layout(rect=(0, 0, 1, 0.98))
     fig.savefig(os.path.join(out_dir, "loss_by_split.png"))
     plt.close(fig)
 
