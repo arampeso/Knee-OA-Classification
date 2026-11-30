@@ -2,6 +2,7 @@ import os
 import numpy as np
 import torch
 import torch.nn as nn
+from sklearn.metrics import accuracy_score, f1_score
 from tqdm import tqdm 
 from src.args import get_args
 from src.utils import compute_metrics
@@ -30,9 +31,14 @@ def validate_model(model, val_loader, criterion, device):
             all_probs.append(torch.softmax(outputs, dim=1).cpu().numpy())
 
     val_loss = running_loss / len(val_loader)
-    bal_acc, auc, ap = compute_metrics(np.concatenate(all_labels), np.concatenate(all_probs))
+    labels = np.concatenate(all_labels)
+    probs = np.concatenate(all_probs)
+    bal_acc, auc, ap = compute_metrics(labels, probs)
+    predictions = probs.argmax(axis=1)
+    accuracy = accuracy_score(labels, predictions)
+    macro_f1 = f1_score(labels, predictions, average="macro")
 
-    return val_loss, bal_acc, auc, ap
+    return val_loss, bal_acc, auc, ap, accuracy, macro_f1
 
 
 def train_and_validate(
@@ -42,6 +48,7 @@ def train_and_validate(
         criterion,
         optimizer,
         device,
+        scheduler=None,
         epochs=args.epochs,
         split=0,
         total_splits=5,
@@ -60,6 +67,8 @@ def train_and_validate(
     }
     best_val_loss = float("inf")
     best_epoch = 0
+    best_val_accuracy = None
+    best_val_macro_f1 = None
     latest_val_loss = None
     epoch_progress = tqdm(
         range(epochs),
@@ -101,7 +110,7 @@ def train_and_validate(
             np.concatenate(all_labels), np.concatenate(all_probs)
         )
 
-        val_loss, val_bal_acc, val_auc, val_ap = validate_model(
+        val_loss, val_bal_acc, val_auc, val_ap, val_accuracy, val_macro_f1 = validate_model(
             model, val_loader, criterion, device
         )
         latest_val_loss = val_loss
@@ -121,11 +130,19 @@ def train_and_validate(
         if val_loss < best_val_loss:
             best_val_loss = val_loss
             best_epoch = epoch + 1
+            best_val_accuracy = val_accuracy
+            best_val_macro_f1 = val_macro_f1
             torch.save(model.state_dict(), os.path.join(out_dir, f"best_model_split_{split}.pth"))
+
+        if scheduler is not None:
+            scheduler.step()
 
     return {
         "split": split,
         "best_epoch": best_epoch,
         "best_val_loss": best_val_loss,
+        "best_val_accuracy": best_val_accuracy,
+        "best_val_balanced_accuracy": history["val_bal_acc"][best_epoch - 1],
+        "best_val_macro_f1": best_val_macro_f1,
         "history": history
     }

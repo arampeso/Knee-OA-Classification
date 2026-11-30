@@ -16,7 +16,7 @@ def get_args():
                         choices=[16, 32, 64, 128])
 
     parser.add_argument("-lr", type=float, default=1e-3,
-                        choices=[1e-4, 1e-3])
+                        choices=[1e-5, 1e-4, 1e-3])
 
     parser.add_argument("-wd", type=float, default=1e-5,
                         choices=[1e-5, 1e-7])

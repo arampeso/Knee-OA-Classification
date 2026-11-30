@@ -2,8 +2,9 @@ import os
 import pandas as pd
 import torch.nn as nn
 import torch.optim as optim
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, WeightedRandomSampler
 from tqdm import tqdm
+import numpy as np
 
 from src.args import get_args
 from src.dataset import myDataSet
@@ -34,14 +35,23 @@ for split in split_progress:
     )
 
     # ------------------ 2. From dataframe to Dataset ------------------
-    train_dataset = myDataSet(train_set)
+    train_dataset = myDataSet(train_set, augment=True)
     val_dataset = myDataSet(val_set)
 
     #  ------------------ 3. Create dataloaders ------------------
+    class_counts = train_set["label"].value_counts()
+    class_weights = 1.0 / np.sqrt(class_counts)
+    sample_weights = train_set["label"].map(class_weights).to_numpy(copy=True)
+    train_sampler = WeightedRandomSampler(
+        weights=sample_weights,
+        num_samples=len(train_dataset),
+        replacement=True,
+    )
+
     train_loader = DataLoader(
         train_dataset,
         batch_size=args.batch_size,
-        shuffle=True
+        sampler=train_sampler,
     )
     val_loader = DataLoader(
         val_dataset,
@@ -53,6 +63,11 @@ for split in split_progress:
     model = MyModel(backbone=args.backbone).to(device)
     criterion = nn.CrossEntropyLoss()
     optimizer = optim.Adam(model.parameters(), lr=args.lr, weight_decay=args.wd)
+    scheduler = optim.lr_scheduler.StepLR(
+        optimizer,
+        step_size=10,
+        gamma= 0.95,
+    )
 
     # ------------------ 5. Train and validate model ------------------
     result = train_and_validate(
@@ -61,6 +76,7 @@ for split in split_progress:
         val_loader=val_loader,
         criterion=criterion,
         optimizer=optimizer,
+        scheduler=scheduler,
         device=device,
         epochs=args.epochs,
         split=split,
@@ -81,7 +97,20 @@ results_path = os.path.join(
     "cross_validation_results.csv"
 )
 
-summary_df = results_df[["split", "best_epoch", "best_val_loss"]]
+summary_df = results_df[
+    [
+        "split",
+        "best_epoch",
+        "best_val_loss",
+        "best_val_accuracy",
+        "best_val_balanced_accuracy",
+        "best_val_macro_f1",
+    ]
+].rename(columns={
+    "best_val_accuracy": "accuracy",
+    "best_val_balanced_accuracy": "balanced_accuracy",
+    "best_val_macro_f1": "macro_f1",
+})
 summary_df.to_csv(results_path, index=False)
 
 # Summary
